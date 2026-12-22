@@ -1,81 +1,266 @@
-# Student Management System
 
-A beginner-friendly Student Management System developed
-using C++. This project allows users to manage student
-records through a simple console-based application.
+#include <iostream>
+#include <vector>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <iomanip>
+using namespace std;
 
-## Project Overview
+// Structure to store student information
+struct Student {
+    int rollNo;
+    string name;
+    float marks;
+};
 
-The Student Management System is designed to store,
-manage, search, update and delete student information.
+// Store all student records
+vector<Student> students;
 
-## Features
+// Calculate grade
+string calculateGrade(float marks) {
+    if (marks >= 90)
+        return "A+";
+    else if (marks >= 80)
+        return "A";
+    else if (marks >= 70)
+        return "B";
+    else if (marks >= 60)
+        return "C";
+    else if (marks >= 40)
+        return "D";
+    else
+        return "F";
+}
 
-- Add new student records
-- Display all student records
-- Search students using roll number
-- Update student details
-- Delete student records
-- Automatically calculate student grades
-- Save student records in a text file
-- Load previously saved records
+// Save records to a file
+void saveStudents() {
+    ofstream file("students.txt");
 
-## Technologies Used
+    for (const Student &s : students) {
+        file << s.rollNo << "|"
+             << s.name << "|"
+             << s.marks << "\n";
+    }
 
-- Programming Language: C++
-- Compiler: GCC / G++
-- Code Editor: Visual Studio Code
-- Concepts: Structures, Vectors, Functions,
-  Loops, Conditional Statements and File Handling
+    file.close();
+}
 
-## Project Structure
+// Load records from a file
+void loadStudents() {
+    ifstream file("students.txt");
+    string line;
 
-Student-Management-System/
-|
-|-- main.cpp
-|-- students.txt
-|-- README.md
+    while (getline(file, line)) {
+        stringstream ss(line);
+        Student s;
+        string roll, marks;
 
-## How to Run
+        if (getline(ss, roll, '|') &&
+            getline(ss, s.name, '|') &&
+            getline(ss, marks, '|')) {
 
-1. Download or clone this repository.
-2. Open the project folder in VS Code.
-3. Open the terminal.
-4. Compile the program:
+            try {
+                s.rollNo = stoi(roll);
+                s.marks = stof(marks);
 
-   g++ main.cpp -o StudentManagement
+                if (s.rollNo > 0 && s.marks >= 0 &&
+                    s.marks <= 100) {
+                    students.push_back(s);
+                }
+            }
+            catch (...) {
+                // Skip invalid records
+            }
+        }
+    }
 
-5. Run the program:
+    file.close();
+}
 
-   ./StudentManagement
+// Check whether a roll number already exists
+bool rollNumberExists(int rollNo) {
+    for (const Student &s : students) {
+        if (s.rollNo == rollNo)
+            return true;
+    }
+    return false;
+}
 
-   On Windows, use:
+// Add a new student
+void addStudent() {
+    Student s;
 
-   StudentManagement.exe
+    cout << "\nEnter Roll Number: ";
+    cin >> s.rollNo;
 
-## How It Works
+    if (s.rollNo <= 0 || rollNumberExists(s.rollNo)) {
+        cout << "Invalid or duplicate roll number!\n";
+        return;
+    }
 
-The program displays a menu with different options.
-Users can select an operation and enter student
-information through the keyboard.
+    cout << "Enter Student Name: ";
+    getline(cin >> ws, s.name);
 
-Student records are stored in students.txt so that
-they can be accessed again when the program restarts.
+    cout << "Enter Marks (0-100): ";
+    cin >> s.marks;
 
-## Learning Outcomes
+    if (s.marks < 0 || s.marks > 100) {
+        cout << "Invalid marks!\n";
+        return;
+    }
 
-- Understanding C++ structures
-- Working with vectors
-- Using functions and loops
-- Implementing basic CRUD operations
-- Understanding file handling
-- Developing problem-solving skills
+    students.push_back(s);
+    saveStudents();
 
-## Author
+    cout << "Student added successfully!\n";
+}
 
-Created as a beginner-level C++ programming project.
+// Display all students
+void displayStudents() {
+    if (students.empty()) {
+        cout << "\nNo student records found!\n";
+        return;
+    }
 
-## License
+    cout << "\n========== STUDENT RECORDS ==========\n";
 
-This project is available for educational and
-learning purposes.
+    cout << left << setw(12) << "Roll No"
+         << setw(25) << "Name"
+         << setw(12) << "Marks"
+         << "Grade\n";
+
+    cout << "------------------------------------------------\n";
+
+    for (const Student &s : students) {
+        cout << left << setw(12) << s.rollNo
+             << setw(25) << s.name
+             << setw(12) << s.marks
+             << calculateGrade(s.marks) << "\n";
+    }
+}
+
+// Search for a student
+void searchStudent() {
+    int rollNo;
+
+    cout << "\nEnter Roll Number to Search: ";
+    cin >> rollNo;
+
+    for (const Student &s : students) {
+        if (s.rollNo == rollNo) {
+            cout << "\nStudent Found!\n";
+            cout << "Roll Number: " << s.rollNo << "\n";
+            cout << "Name: " << s.name << "\n";
+            cout << "Marks: " << s.marks << "\n";
+            cout << "Grade: " << calculateGrade(s.marks) << "\n";
+            return;
+        }
+    }
+
+    cout << "Student not found!\n";
+}
+
+// Update student information
+void updateStudent() {
+    int rollNo;
+
+    cout << "\nEnter Roll Number to Update: ";
+    cin >> rollNo;
+
+    for (Student &s : students) {
+        if (s.rollNo == rollNo) {
+            cout << "Enter New Name: ";
+            getline(cin >> ws, s.name);
+
+            cout << "Enter New Marks (0-100): ";
+            cin >> s.marks;
+
+            if (s.marks < 0 || s.marks > 100) {
+                cout << "Invalid marks! Update cancelled.\n";
+                return;
+            }
+
+            saveStudents();
+            cout << "Student updated successfully!\n";
+            return;
+        }
+    }
+
+    cout << "Student not found!\n";
+}
+
+// Delete a student
+void deleteStudent() {
+    int rollNo;
+
+    cout << "\nEnter Roll Number to Delete: ";
+    cin >> rollNo;
+
+    for (int i = 0; i < students.size(); i++) {
+        if (students[i].rollNo == rollNo) {
+            students.erase(students.begin() + i);
+            saveStudents();
+
+            cout << "Student deleted successfully!\n";
+            return;
+        }
+    }
+
+    cout << "Student not found!\n";
+}
+
+// Main function
+int main() {
+    int choice;
+
+    loadStudents();
+
+    do {
+        cout << "\n====================================\n";
+        cout << "       STUDENT MANAGEMENT SYSTEM\n";
+        cout << "====================================\n";
+        cout << "1. Add Student\n";
+        cout << "2. Display Students\n";
+        cout << "3. Search Student\n";
+        cout << "4. Update Student\n";
+        cout << "5. Delete Student\n";
+        cout << "6. Exit\n";
+        cout << "====================================\n";
+        cout << "Enter Your Choice: ";
+        cin >> choice;
+
+        switch (choice) {
+            case 1:
+                addStudent();
+                break;
+
+            case 2:
+                displayStudents();
+                break;
+
+            case 3:
+                searchStudent();
+                break;
+
+            case 4:
+                updateStudent();
+                break;
+
+            case 5:
+                deleteStudent();
+                break;
+
+            case 6:
+                saveStudents();
+                cout << "Thank you for using the system!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Try again.\n";
+        }
+
+    } while (choice != 6);
+
+    return 0;
+}
